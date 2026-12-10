@@ -70,6 +70,6 @@ def solve() -> None:
             if found != -1:
                 break
         out.append(str(found))
-    sys.stdout.write('\n'.join(out))
+    sys.stdout.write('\n'.join(out) + ('\n' if out else ''))
 if __name__ == '__main__':
     solve()
