@@ -1,75 +1,86 @@
 import sys
-def solve() -> None:
-    data = sys.stdin.buffer.read().splitlines()
-    if not data:
+from collections import deque
+
+
+def shortest(grid, rows, cols, start, goal):
+    """Breadth-first search; grid is a bytearray, 1 = wall, 0 = open."""
+    if start == goal:
+        return 0
+    dist = [-1] * (rows * cols)
+    dist[start] = 0
+    queue = deque([start])
+    while queue:
+        cell = queue.popleft()
+        d = dist[cell] + 1
+        r, c = divmod(cell, cols)
+        if r > 0:
+            nxt = cell - cols
+            if grid[nxt] == 0 and dist[nxt] < 0:
+                if nxt == goal:
+                    return d
+                dist[nxt] = d
+                queue.append(nxt)
+        if r + 1 < rows:
+            nxt = cell + cols
+            if grid[nxt] == 0 and dist[nxt] < 0:
+                if nxt == goal:
+                    return d
+                dist[nxt] = d
+                queue.append(nxt)
+        if c > 0:
+            nxt = cell - 1
+            if grid[nxt] == 0 and dist[nxt] < 0:
+                if nxt == goal:
+                    return d
+                dist[nxt] = d
+                queue.append(nxt)
+        if c + 1 < cols:
+            nxt = cell + 1
+            if grid[nxt] == 0 and dist[nxt] < 0:
+                if nxt == goal:
+                    return d
+                dist[nxt] = d
+                queue.append(nxt)
+    return -1
+
+
+def main():
+    lines = sys.stdin.buffer.read().splitlines()
+    pos = 0
+    while pos < len(lines) and not lines[pos].strip():
+        pos += 1
+    if pos >= len(lines):
         return
-    out = []
-    i = 0
-    nlines = len(data)
-    while i < nlines and not data[i].strip():
-        i += 1
-    t = int(data[i]); i += 1
-    for _ in range(t):
-        while i < nlines and not data[i].strip():
-            i += 1
-        r, c = map(int, data[i].split()); i += 1
-        n = r * c
-        wall = bytearray(n)
-        s = -1; e = -1
-        for row in range(r):
-            line = data[i]; i += 1
-            base = row * c
-            # find S/E and walls in one pass over bytes
+    cases = int(lines[pos])
+    pos += 1
+    answers = []
+    for _ in range(cases):
+        while pos < len(lines) and not lines[pos].strip():
+            pos += 1
+        rows, cols = map(int, lines[pos].split())
+        pos += 1
+        grid = bytearray(rows * cols)
+        start = -1
+        goal = -1
+        for row in range(rows):
+            line = lines[pos]
+            pos += 1
             for col, ch in enumerate(line):
-                if ch == 35:  # '#'
-                    wall[base+col] = 1
-                elif ch == 83:  # 'S'
-                    s = base+col
-                elif ch == 69:  # 'E'
-                    e = base+col
-        if s < 0 or e < 0:
-            out.append('-1'); continue
-        if s == e:
-            out.append('0'); continue
-        seen = bytearray(n)
-        seen[s] = 1
-        q = [s]
-        head = 0
-        append = q.append
-        found = -1
-        steps = 0
-        while head < len(q):
-            steps += 1
-            end = len(q)
-            while head < end:
-                pos = q[head]; head += 1
-                # up
-                if pos >= c:
-                    np = pos - c
-                    if not seen[np] and not wall[np]:
-                        if np == e: found = steps; break
-                        seen[np] = 1; append(np)
-                # down
-                if pos + c < n:
-                    np = pos + c
-                    if not seen[np] and not wall[np]:
-                        if np == e: found = steps; break
-                        seen[np] = 1; append(np)
-                # left: pos % c != 0
-                if pos % c:
-                    np = pos - 1
-                    if not seen[np] and not wall[np]:
-                        if np == e: found = steps; break
-                        seen[np] = 1; append(np)
-                # right: (pos+1) % c != 0
-                if (pos + 1) % c:
-                    np = pos + 1
-                    if not seen[np] and not wall[np]:
-                        if np == e: found = steps; break
-                        seen[np] = 1; append(np)
-            if found != -1:
-                break
-        out.append(str(found))
-    sys.stdout.write('\n'.join(out) + ('\n' if out else ''))
-if __name__ == '__main__':
-    solve()
+                idx = row * cols + col
+                if ch == 35:
+                    grid[idx] = 1
+                elif ch == 83:
+                    start = idx
+                elif ch == 69:
+                    goal = idx
+        if start < 0 or goal < 0:
+            answers.append("-1")
+        elif start == goal:
+            answers.append("0")
+        else:
+            answers.append(str(shortest(grid, rows, cols, start, goal)))
+    sys.stdout.write("\n".join(answers) + ("\n" if answers else ""))
+
+
+if __name__ == "__main__":
+    main()
